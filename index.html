@@ -68,10 +68,22 @@ button[data-do=renk],.done[data-k=renk]{background:linear-gradient(135deg,#c2185
 button[data-do=siyah],.done[data-k=siyah]{background:#000;border:2px solid #fff;color:#fff}
 .done[data-k=renk],.done[data-k=siyah]{border-radius:12px;padding:12px;text-align:center}
 .dot{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;color:#fff;font-size:10px;margin:1px;background:var(--c)}
+.months{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.months button{display:flex;flex-direction:column;align-items:center;padding:10px 2px;min-height:190px;min-width:0}
+.months button.now{border-color:#ffd23f}
+.months strong{font-size:2.4rem;line-height:1.1}
+.months b{font-size:1.1rem}
+.months .icons{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;padding:0 4px;margin-top:6px;font-size:40px;line-height:1.2}
+.months .slot{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:74px;border:1px solid #555;border-radius:8px;padding:3px 0;min-width:0}
+.months .slot:last-child{grid-column:1/-1}
+.months .slot>span{display:flex;align-items:center;justify-content:center;height:54px}
+.months .slot small{font-size:.72rem;color:var(--soft)}
+.months .icons svg{width:52px;height:52px}
 </style></head><body><main>
 <div class="top"><h1>Baronun İni</h1><button id="menu" aria-label="Menü">☰</button></div>
-<nav id="drawer" hidden><button data-view="home">Bugün</button><button data-view="agenda">Ajanda</button><button data-view="close">Kapat</button></nav>
+<nav id="drawer" hidden><button data-view="home">Bugün</button><button data-view="agenda">Ajanda</button><button data-view="year">Yıllık</button><button data-view="close">Kapat</button></nav>
 <div id="agenda" hidden><section><div class="row"><button data-m="-1" aria-label="Önceki ay">‹</button><h2 id="month"></h2><button data-m="1" aria-label="Sonraki ay">›</button></div><div id="badges" class="buddies"></div><div class="cal" id="cal"></div><p id="legend"></p><div id="buddies" class="buddies"></div><div id="mscore"></div><p id="detail">Ayrıntı için bir güne dokun.</p></section><section id="ach"></section></div>
+<div id="year" hidden><section><div class="row"><button data-y="-1" aria-label="Önceki yıl">‹</button><h2 id="yname"></h2><button data-y="1" aria-label="Sonraki yıl">›</button></div><div id="months" class="months"></div><p>Boş bölme henüz kazanılmadı demek. Bir aya dokununca ajandası açılır.</p></section></div>
 <div id="home"><div id="foodmenu" hidden><button data-food="cook"></button><button data-food="out"></button></div><button id="foodbtn" aria-label="Yemek">🍽</button><p id="date"></p><div id="warns"></div><button id="duty"></button><section id="score"></section><section id="fix"></section>
 <section id="watercard"><h2>Su</h2><div class="glass"><i id="level"></i><b id="water"></b></div>
 <div class="row"><button data-w="200">+ 200 ml</button><button data-w="500">+ 500 ml</button><button data-w="1500">+ 1,5 L</button><button data-undo="water">Geri al</button></div></section>
@@ -116,7 +128,7 @@ function render(){
 }
 const warns_=document.getElementById('warns');
 const $=id=>document.getElementById(id);
-let offset=0,fixOpen=false;
+let yearOffset=0,offset=0,fixOpen=false;
 const FIX=[['duty','🚨 Nöbet'],['water','3 litre su'],['sport','Spor'],['clean','Temizlik'],['renk','Renkliler'],['siyah','Siyahlar'],['cook','Evde yemek'],['out','Dışarıdan söyledim']];
 function fixSync(){
   const duty=$('fix').querySelector('input[value=duty]');
@@ -194,19 +206,44 @@ function dragon(i){
   const size=[56,64,68,80][i];
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 80 80" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">'+DRAGONS[i]+'</svg>';
 }
-function badges(y,m){
-  let w=0,s=0,c=0;
+function counts(y,m){
+  let w=0,s=0,c=0,t=0,l=0;
   for(let i=1;i<=new Date(y,m+1,0).getDate();i++){
     const date=new Date(y,m,i);if(date.getDay()!==1)continue;
     const work=weekKeys(date).map(k=>data[k]||{}).filter(d=>!d.duty);
     if(work.length&&work.every(d=>d.water>=3000))w++;
     if(work.length&&work.every(d=>d.sport))s++;
     if(work.filter(d=>d.cook).length>=5)c++;
+    const has=k=>weekKeys(date).some(x=>data[x]&&data[x][k]);
+    if(has('clean'))t++;
+    if(has('renk')&&has('siyah'))l++;
   }
-  $('badges').innerHTML=[[w,['🥚','🦎','🐲','🐉'],['Ejder yavrusu','Genç ejder','Korkunç ejder','Kral Su Ejderi']],[s,['💪','🏋️','🥷','🦁'],['Çaylak','Sporcu','Savaşçı','Spor Aslanı']],[c,['<svg width="56" height="56" viewBox="0 0 64 64" fill="#dfe6ea" aria-hidden="true"><path d="M20 4h4v18h4V4h4v18h4V4h4v18h4V4h4v20c0 8-5 11-10 12l2 22c0 8-12 8-12 0l2-22c-5-1-10-4-10-12Z"/></svg>','<svg width="62" height="62" viewBox="0 0 64 64" aria-hidden="true"><path fill="#dfe6ea" d="M38 2C24 8 22 24 24 38h14Z"/><rect x="26" y="38" width="12" height="24" rx="5" fill="#b9773f"/></svg>','<svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff"/><circle cx="32" cy="32" r="19" fill="#dfe6ea" stroke="#3fae86" stroke-width="3"/></svg>','👨‍🍳'],['Komi','Yardımcı Şef','Şef','Gordon Ramsay']]].map(([n,icons,names])=>{
+  return [w,s,c,t,l];
+}
+const SPORT_I=["<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"20\" y=\"28\" width=\"24\" height=\"8\" rx=\"2\" fill=\"#cfd6da\" /><rect x=\"12\" y=\"18\" width=\"8\" height=\"28\" rx=\"3\" fill=\"#ff8c2b\" /><rect x=\"44\" y=\"18\" width=\"8\" height=\"28\" rx=\"3\" fill=\"#ff8c2b\" /><rect x=\"4\" y=\"24\" width=\"8\" height=\"16\" rx=\"3\" fill=\"#ff8c2b\" /><rect x=\"52\" y=\"24\" width=\"8\" height=\"16\" rx=\"3\" fill=\"#ff8c2b\" /></svg>", "<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"8\" y=\"40\" width=\"48\" height=\"7\" rx=\"3\" fill=\"#ff8c2b\" /><path d=\"M16 47v13M48 47v13\" fill=\"none\" stroke=\"#cfd6da\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14 40V12M50 40V12\" fill=\"none\" stroke=\"#cfd6da\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M3 17h58\" fill=\"none\" stroke=\"#cfd6da\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"3\" y=\"7\" width=\"6\" height=\"20\" rx=\"2\" fill=\"#ff8c2b\" /><rect x=\"55\" y=\"7\" width=\"6\" height=\"20\" rx=\"2\" fill=\"#ff8c2b\" /><circle cx=\"21\" cy=\"33\" r=\"5\" fill=\"#f2b98a\"/><path d=\"M27 35h18l7 6\" fill=\"none\" stroke=\"#f2b98a\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M30 33l-2-16M39 33l2-16\" fill=\"none\" stroke=\"#f2b98a\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><path d=\"M6 52C6 40 12 36 22 38C26 26 40 24 44 34L42 22L36 18L38 8L50 8L56 18C60 32 58 46 48 54C34 62 16 60 6 52Z\" fill=\"#f2b98a\" /><path d=\"M24 40C30 34 40 34 44 40\" fill=\"none\" stroke=\"#b9774a\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><circle cx=\"32\" cy=\"10\" r=\"8\" fill=\"#f2b98a\"/><path d=\"M24 25L11 33L11 17M40 25L53 33L53 17\" stroke=\"#f2b98a\" stroke-width=\"12\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"17\" cy=\"29\" r=\"8\" fill=\"#f2b98a\"/><circle cx=\"47\" cy=\"29\" r=\"8\" fill=\"#f2b98a\"/><circle cx=\"11\" cy=\"13\" r=\"7.5\" fill=\"#f2b98a\"/><circle cx=\"53\" cy=\"13\" r=\"7.5\" fill=\"#f2b98a\"/><path d=\"M20 22Q32 16 44 22L39 48H25Z\" fill=\"#f2b98a\"/><path d=\"M25 21h14l-2 27H27Z\" fill=\"#ff8c2b\"/><path d=\"M24 46h16l7 16h-11l-4-10-4 10H17Z\" fill=\"#333\" stroke=\"#cfd6da\" stroke-width=\"1.5\"/></svg>"];
+const CLEAN_I=["<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"8\" y=\"30\" width=\"48\" height=\"26\" rx=\"12\" fill=\"#ff9bb0\" /><path d=\"M20 43h24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"18\" cy=\"18\" r=\"7\" fill=\"#bfe8ff\"/><circle cx=\"34\" cy=\"12\" r=\"9\" fill=\"#bfe8ff\"/><circle cx=\"47\" cy=\"22\" r=\"5\" fill=\"#bfe8ff\"/></svg>", "<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"18\" y=\"24\" width=\"28\" height=\"36\" rx=\"8\" fill=\"#3fae86\" /><rect x=\"27\" y=\"16\" width=\"10\" height=\"8\" rx=\"2\" fill=\"#cfd6da\" /><path d=\"M32 16V7h14v5\" fill=\"none\" stroke=\"#cfd6da\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"23\" y=\"34\" width=\"18\" height=\"14\" rx=\"4\" fill=\"#fff\" /><path d=\"M32 36c6 7 5 10 0 10s-6-3 0-10Z\" fill=\"#3fae86\" /></svg>", "<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><path d=\"M14 22C14 18 18 14 22 14V6h14v8c10 0 16 6 16 14v28c0 3-2 5-5 5H19c-3 0-5-2-5-5Z\" fill=\"#2f8cff\" /><rect x=\"21\" y=\"3\" width=\"16\" height=\"6\" rx=\"2\" fill=\"#ffd23f\" /><path d=\"M40 22c6 2 6 8 4 12\" fill=\"none\" stroke=\"#0b4f80\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"30\" cy=\"42\" r=\"11\" fill=\"#fff\"/><circle cx=\"30\" cy=\"42\" r=\"5\" fill=\"#ffd23f\"/></svg>", "<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><path d=\"M50 2L34 36\" stroke=\"#cfd6da\" stroke-width=\"5\" stroke-linecap=\"round\" fill=\"none\"/><path d=\"M10 32C10 14 54 14 54 32\" stroke=\"#cfd6da\" stroke-width=\"2.5\" fill=\"none\"/><path d=\"M6 30H58L52 61H12Z\" fill=\"#e53935\"/><rect x=\"4\" y=\"27\" width=\"56\" height=\"6\" rx=\"3\" fill=\"#ff7a70\"/><path d=\"M24 27l4-9h14l4 9Z\" fill=\"#8d979c\"/><path d=\"M30 20v7M35 20v7M40 20v7\" stroke=\"#333\" stroke-width=\"2\"/><path d=\"M15 45q6-5 12 0t12 0t10 0\" stroke=\"#bfe8ff\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\"/></svg>"];
+const WASH_I=["<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><path d=\"M6 28h16l8 8 20 5c8 2 10 6 10 11H6Z\" fill=\"#a0622d\" /><rect x=\"6\" y=\"51\" width=\"54\" height=\"6\" rx=\"2\" fill=\"#e8e2d8\" /><path d=\"M25 34l6-4M31 37l6-4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><path d=\"M17 6h30l5 54H38l-6-34-6 34H12Z\" fill=\"#3d5a99\" /><rect x=\"17\" y=\"6\" width=\"30\" height=\"6\" rx=\"2\" fill=\"#222\" /><rect x=\"29\" y=\"7\" width=\"6\" height=\"4\" rx=\"1\" fill=\"#ffd23f\" /></svg>", "<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><path d=\"M20 8L4 18l4 38h9V30l2 30h26l2-30v26h9l4-38-16-10Z\" fill=\"#3d5a99\" /><path d=\"M22 8h20L32 36Z\" fill=\"#fff\" /><path d=\"M29 12h6l2 18-5 7-5-7Z\" fill=\"#e53935\" /><circle cx=\"32\" cy=\"46\" r=\"2.5\" fill=\"#ffd23f\"/><circle cx=\"32\" cy=\"54\" r=\"2.5\" fill=\"#ffd23f\"/></svg>", "<svg width=\"60\" height=\"60\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><circle cx=\"32\" cy=\"13\" r=\"10\" fill=\"#f2b98a\"/><path d=\"M22 12C22 0 42 0 42 12C36 6 28 6 22 12Z\" fill=\"#4a2f1b\" /><path d=\"M20 26L9 33l3 22h8v-12l1 19h22l1-19v12h8l3-22-11-7Z\" fill=\"#3d5a99\" /><path d=\"M25 25h14l-7 19Z\" fill=\"#fff\" /><path d=\"M30 27h4l1 10-3 5-3-5Z\" fill=\"#e53935\" /><path d=\"M32 50v12\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"];
+function badgeList(y,m){
+  const [W,S,C,T,L]=counts(y,m);
+  return [[W,['','','',''],['Ejder yavrusu','Genç ejder','Korkunç ejder','Kral Su Ejderi']],[S,SPORT_I,['Dambıl','Bench press','Güçlü kol','Dev adam']],[C,['<svg width="56" height="56" viewBox="0 0 64 64" fill="#dfe6ea" aria-hidden="true"><path d="M20 4h4v18h4V4h4v18h4V4h4v18h4V4h4v20c0 8-5 11-10 12l2 22c0 8-12 8-12 0l2-22c-5-1-10-4-10-12Z"/></svg>','<svg width="62" height="62" viewBox="0 0 64 64" aria-hidden="true"><path fill="#dfe6ea" d="M38 2C24 8 22 24 24 38h14Z"/><rect x="26" y="38" width="12" height="24" rx="5" fill="#b9773f"/></svg>','<svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff"/><circle cx="32" cy="32" r="19" fill="#dfe6ea" stroke="#3fae86" stroke-width="3"/></svg>','👨‍🍳'],['Komi','Yardımcı Şef','Şef','Gordon Ramsay']],[T,CLEAN_I,['Sabun','Sıvı sabun','Deterjan','Vileda']],[L,WASH_I,['Ayakkabı','Pantolon','Gömlek ceket','Takım elbiseli']]];
+}
+function badges(y,m){
+  $('badges').innerHTML=badgeList(y,m).map(([n,icons,names])=>{
     const v=Math.min(n,4),i=Math.max(0,v-1);
     return '<div style="opacity:'+(v?1:.4)+'"><span class="'+(v?'shine':'')+'" style="font-size:'+(34+v*10)+'px">'+(names[0].startsWith('Ejder')?dragon(i):icons[i])+'</span><p>'+(v?names[i]:'Kilitli')+'<br>'+v+'/4 hafta</p></div>';
   }).join('');
+}
+function yearRender(){
+  const now=new Date(),y=now.getFullYear()+yearOffset;let prev=null,cells='';
+  for(let m=0;m<12;m++){
+    const key=iso(new Date(y,m,1)).slice(0,7),used=Object.keys(data).some(k=>k.startsWith(key));
+    const pts=used?+score(y,m).match(/Ay puanı: (\d+)/)[1]:null;
+    const diff=used&&prev!==null?'<small style="color:'+(pts>=prev?'#6fd6a8':'#ff8a80')+'">'+(pts>prev?'▲'+(pts-prev):pts<prev?'▼'+(prev-pts):'= aynı')+'</small>':'';
+    const icons=(used?badgeList(y,m):[[0],[0],[0],[0],[0]]).map(([n,ic,names],j)=>{const v=Math.min(n,4);return '<span class="slot">'+(v?'<span role="img" aria-label="'+names[v-1]+'">'+(j===0?dragon(v-1):ic[v-1])+'</span>':'<span class="none"></span>')+'<small>'+['Su','Spor','Yemek','Temizlik','Çamaşır'][j]+'</small></span>'}).join('');
+    cells+='<button data-month="'+((y-now.getFullYear())*12+m-now.getMonth())+'"'+(y===now.getFullYear()&&m===now.getMonth()?' class="now"':'')+'><b>'+new Date(y,m,1).toLocaleDateString('tr-TR',{month:'long'})+'</b><strong>'+(used?pts:'–')+'</strong>'+diff+'<span class="icons">'+icons+'</span></button>';
+    prev=used?pts:null;
+  }
+  $('yname').textContent=y;$('months').innerHTML=cells;
 }
 function score(y,m){
   let days=0,w=0,s=0,weeks=0,c=0,l=0,x=0;
@@ -257,9 +294,11 @@ document.addEventListener('click',e=>{
   if(b.id==='menu'){$('drawer').hidden=false;return}
   if(b.dataset.view){
     $('drawer').hidden=true;
-    if(b.dataset.view!=='close'){$('home').hidden=b.dataset.view!=='home';$('agenda').hidden=b.dataset.view!=='agenda';agendaRender()}
+    if(b.dataset.view!=='close'){$('home').hidden=b.dataset.view!=='home';$('year').hidden=b.dataset.view!=='year';if(b.dataset.view==='year')yearRender();$('agenda').hidden=b.dataset.view!=='agenda';agendaRender()}
     return;
   }
+  if(b.dataset.y){yearOffset+=+b.dataset.y;yearRender();return}
+  if(b.dataset.month){offset=+b.dataset.month;$('year').hidden=true;$('agenda').hidden=false;agendaRender();return}
   if(b.dataset.m){offset+=+b.dataset.m;$('detail').textContent='Ayrıntı için bir güne dokun.';agendaRender();return}
   if(b.id==='foodbtn'){$('foodmenu').hidden=!$('foodmenu').hidden;return}
   if(b.dataset.fix){
